@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#050b13">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="JARVIS">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/jarvis-192.png">
+  <title>J.A.R.V.I.S.</title>
+  <style>
+    :root{color-scheme:dark;--cyan:#62eaff;--blue:#168bff;--muted:#89a9bb}
+    *{box-sizing:border-box} body{margin:0;background:radial-gradient(ellipse at 50% 20%,#102b40 0,#07111d 38%,#03070d 78%);color:#eafaff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
+    .app{max-width:760px;margin:auto;padding:calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset-bottom) + 20px)}
+    header{display:flex;justify-content:space-between;align-items:center;letter-spacing:.22em;font-size:12px;color:var(--cyan)}
+    .status{font-size:10px;letter-spacing:.12em;color:#8eb6c8}
+    .reactor-wrap{display:grid;place-items:center;margin:34px 0 24px}
+    .reactor{width:min(62vw,250px);aspect-ratio:1;border-radius:50%;position:relative;display:grid;place-items:center;border:1px solid #5beaff88;box-shadow:0 0 18px #25cfff55,inset 0 0 28px #25cfff22;animation:pulse 4s ease-in-out infinite}
+    .reactor:before,.reactor:after{content:"";position:absolute;border-radius:50%;inset:12%;border:1px dashed #69eaff99;animation:spin 22s linear infinite}
+    .reactor:after{inset:23%;border:2px solid #2eaeff88;box-shadow:0 0 24px #31cfff55;animation:spin 12s linear infinite reverse}
+    .core{width:34%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#fff 0,#8ff5ff 18%,#168bff 48%,#063b6c 72%,transparent 74%);box-shadow:0 0 30px #47eaff,0 0 70px #168bff88}
+    @keyframes spin{to{transform:rotate(360deg)}} @keyframes pulse{50%{box-shadow:0 0 32px #25cfff88,inset 0 0 42px #25cfff33}}
+    h1{text-align:center;font-size:25px;letter-spacing:.28em;font-weight:400;margin:8px 0}.sub{text-align:center;color:var(--muted);font-size:11px;letter-spacing:.16em}
+    .panel{border:1px solid #4ddfff44;background:#061522bb;border-radius:18px;padding:15px;margin-top:18px;box-shadow:0 10px 40px #0005}
+    #log{height:230px;overflow:auto;display:flex;flex-direction:column;gap:12px}
+    .msg{font-size:14px;line-height:1.45;padding:10px 12px;border-radius:12px;max-width:90%;white-space:pre-wrap}
+    .jarvis{align-self:flex-start;background:#0d2b3d;border:1px solid #4ddfff44}.you{align-self:flex-end;background:#123d5c;border:1px solid #168bff66}
+    .compose{display:flex;gap:8px;margin-top:12px}.compose input{min-width:0;flex:1;background:#020b13;border:1px solid #4ddfff66;border-radius:12px;color:white;padding:13px;font-size:16px;outline:none}
+    button{border:1px solid #54e6ff88;background:linear-gradient(135deg,#0d3a56,#092033);color:#dffaff;border-radius:12px;padding:12px 14px;font-weight:600}
+    button:active{transform:scale(.97)}.tools{display:flex;gap:8px;margin-top:10px}.tools button{flex:1;font-size:12px}
+    .small{font-size:11px;color:#8baebe;line-height:1.5;margin:12px 2px}.memory-title{display:flex;justify-content:space-between;align-items:center;color:var(--cyan);font-size:12px;letter-spacing:.12em}
+    #memories{font-size:12px;color:#b9d5e0;max-height:110px;overflow:auto;margin-top:10px}.memory{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #244253}
+    .memory button{padding:4px 8px;font-size:10px}
+  </style>
+</head>
+<body><main class="app">
+  <header><span>STARK INDUSTRIES // PERSONAL AI</span><span class="status" id="status">SYSTEM BEREIT</span></header>
+  <section class="reactor-wrap"><div class="reactor"><div class="core"></div></div></section>
+  <h1>J.A.R.V.I.S.</h1><div class="sub">JUST A RATHER VERY INTELLIGENT SYSTEM</div>
+  <section class="panel">
+    <div id="log" aria-live="polite"><div class="msg jarvis">Guten Abend. JARVIS ist bereit. Was kann ich für Sie tun?</div></div>
+    <div class="compose"><input id="prompt" placeholder="Nachricht an JARVIS …" autocomplete="off"><button id="send">Senden</button></div>
+    <div class="tools"><button id="mic">🎙 Sprechen</button><button id="voice">🔊 Stimme: AN</button><button id="clear">Chat leeren</button></div>
+    <p class="small">Hinweis: Dies ist die erste iPhone-Version. Sie kann lokal gespeicherte Notizen verwalten und einfache Befehle ausführen. Ein leistungsfähiges Offline-Sprachmodell ist noch nicht integriert.</p>
+  </section>
+  <section class="panel"><div class="memory-title"><span>LANGZEITGEDÄCHTNIS</span><span id="memcount">0 EINTRÄGE</span></div><div id="memories">Noch keine Einträge.</div></section>
+  <p class="small">Deine Erinnerungen bleiben in diesem Browser auf diesem iPhone gespeichert. Lösche Website-Daten in Safari, können sie verloren gehen.</p>
+</main>
+<script>
+const $=s=>document.querySelector(s), log=$('#log');
+let speakOn=true, memories=JSON.parse(localStorage.getItem('jarvis_memories')||'[]');
+function add(text,who='jarvis'){const d=document.createElement('div');d.className='msg '+who;d.textContent=text;log.appendChild(d);log.scrollTop=log.scrollHeight;if(who==='jarvis'&&speakOn&&'speechSynthesis'in window){speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(text);u.lang='de-DE';u.rate=.96;speechSynthesis.speak(u)}}
+function renderMem(){ $('#memcount').textContent=memories.length+' EINTRÄGE';const box=$('#memories');box.innerHTML='';if(!memories.length){box.textContent='Noch keine Einträge.';return}memories.forEach((m,i)=>{const row=document.createElement('div');row.className='memory';const span=document.createElement('span');span.textContent=m;const b=document.createElement('button');b.textContent='LÖSCHEN';b.onclick=()=>{memories.splice(i,1);saveMem()};row.append(span,b);box.append(row)})}
+function saveMem(){localStorage.setItem('jarvis_memories',JSON.stringify(memories));renderMem()}
+function reply(q){const s=q.trim(), l=s.toLowerCase();if(!s)return;
+ add(s,'you');
+ let a='';
+ if(l.startsWith('merk dir ')||l.startsWith('merke dir ')){const m=s.replace(/^merk(e)? dir /i,'').trim();if(m){memories.push(m);saveMem();a='Verstanden. Ich habe diese Information im lokalen Gedächtnis gespeichert: '+m}else a='Was genau soll ich mir merken?'}
+ else if(l.includes('was weißt du')||l.includes('gedächtnis')){a=memories.length?'In meinem Gedächtnis steht: '+memories.join('; '):'Mein Gedächtnis ist noch leer.'}
+ else if(l.includes('wie spät')||l.includes('uhrzeit')){a='Die aktuelle Uhrzeit kannst du oben auf deinem iPhone sehen. Eine Live-Uhr ist in dieser ersten Version noch nicht eingebaut.'}
+ else if(l.includes('wer bist du')){a='Ich bin JARVIS, dein persönlicher digitaler Assistent. Diese erste Version läuft als Web-App auf deinem iPhone.'}
+ else if(l.includes('hilfe')||l.includes('was kannst du')){a='Aktuell kann ich einfache Fragen beantworten, Notizen mit „Merk dir …“ speichern, gespeicherte Erinnerungen anzeigen und Antworten vorlesen. Mein vollwertiges KI-Gehirn folgt als nächster Ausbauschritt.'}
+ else if(l.includes('lösche gedächtnis')){memories=[];saveMem();a='Das lokale Gedächtnis wurde geleert.'}
+ else {a='Ich habe deine Nachricht erhalten. Mein lokales Basis-System kann darauf noch nicht frei wie ein großes Sprachmodell antworten. Du kannst „Merk dir …“ sagen oder „Was weißt du über mich?“ fragen.'}
+ add(a);
+}
+$('#send').onclick=()=>{reply($('#prompt').value);$('#prompt').value='';$('#prompt').focus()};
+$('#prompt').addEventListener('keydown',e=>{if(e.key==='Enter')$('#send').click()});
+$('#voice').onclick=()=>{speakOn=!speakOn;$('#voice').textContent='🔊 Stimme: '+(speakOn?'AN':'AUS');if(!speakOn&&'speechSynthesis'in window)speechSynthesis.cancel()};
+$('#clear').onclick=()=>{log.innerHTML='';add('Chat geleert. Ich bin bereit.')};
+$('#mic').onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){add('Die direkte Mikrofon-Erkennung wird von diesem Safari-Browser nicht angeboten. Nutze bitte die Diktierfunktion der iPhone-Tastatur im Eingabefeld.');return}const r=new SR();r.lang='de-DE';r.onstart=()=>$('#status').textContent='ICH HÖRE ZU';r.onend=()=>$('#status').textContent='SYSTEM BEREIT';r.onerror=()=>add('Spracherkennung nicht verfügbar. Bitte nutze die iPhone-Diktierfunktion.');r.onresult=e=>{const t=e.results[0][0].transcript;$('#prompt').value=t;reply(t);$('#prompt').value=''};r.start()};
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+renderMem();
+</script></body></html>
